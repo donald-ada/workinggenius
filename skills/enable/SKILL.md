@@ -4,11 +4,6 @@ description: Build one slice at a time with red-before-green tests at the agreed
 argument-hint: "a work slug to coordinate all slices, or 'slug, slice N' to build one"
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/../genius-file/measure.py *)
 hooks:
-  Stop:
-    - hooks:
-        - type: command
-          command: python3 "${CLAUDE_PLUGIN_ROOT}/skills/genius-file/stop-judge.py"
-          timeout: 90
   SubagentStop:
     - matcher: "workinggenius:builder"
       hooks:
