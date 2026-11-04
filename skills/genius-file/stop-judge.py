@@ -4,8 +4,8 @@ command hook registered by /enable and /tenacity — by invocation, never by
 installation, so a session that never typed either command has no judge.
 
 Reads the hook's JSON on stdin. Three checks cost nothing and settle most
-stops: a stop already continued by a hook is allowed; a stop with a subagent
-or workflow still running is a pause, not a stall, and is allowed; a project
+stops: a stop already continued by a hook is allowed; a stop with any
+background task still running is a pause, not a stall, and is allowed; a project
 with no work at enablement or tenacity has nothing to judge. Only then does a
 fast model read the turn's last message — that message alone, never the
 transcript — against one condition, and only a clear "ok: false" blocks: exit
@@ -43,7 +43,9 @@ COORDINATOR = (
     'no result of that step? If yes, answer {"ok": false, "reason": "Dispatching is doing: the step you '
     'announced is yours to take now, before the turn ends — or, if it needs the user, ask them."}. If the '
     'message asks the user something, waits on their decision, reports a close, a hand-back, a finding or an '
-    'outcome, or does not concern tracked work, answer {"ok": true}. Respond with that JSON only.'
+    'outcome, leaves a command or step for the user to type or run (a slash command such as /tenacity above '
+    'all, since the flow never advances itself), or does not concern tracked work, answer {"ok": true}. '
+    'Respond with that JSON only.'
 )
 
 BUILDER = (
@@ -107,8 +109,9 @@ def main():
     if not message:
         return 0
     if event == 'Stop':
-        running = [t.get('type') for t in (data.get('background_tasks') or []) if isinstance(t, dict)]
-        if any(t in ('subagent', 'workflow') for t in running):
+        # Any type: a background shell wakes the session when it exits, just as a subagent does
+        # (measured 2.1.318: type "shell", the Stop re-fired with the list empty).
+        if data.get('background_tasks'):
             log('Stop allow: background task running')
             return 0
         if not work_in_build():
