@@ -40,6 +40,7 @@ You never make the closing commit: the close `/enable` defines under *Closing a 
 - What you established that binds later slices — a convention, a seam, a pinned value — and where it came from
 - The baseline, where it was dirty
 - Edges left untested, honestly
+- The tier the slice should now carry, where it reached a sensitive area or grew past the tier on its line (`/enable`'s Review tiers) — a tier only rises
 - Seeds for `.genius/BACKLOG.md`, in the backlog format's shape
 - Or, instead of all of the above, the stop: the discovery, what it changes, your recommendation — where it reshapes slices, as the slice lines it proposes with `after:`, criteria and the seam test between them, so the coordinator can put a cut to the user rather than a sentence
 

@@ -4,7 +4,7 @@ by invocation, never by installation, so a session that never typed it has no
 judge.
 
 Reads the hook's JSON on stdin. A fast model reads the builder's hand-back —
-that message alone, never the transcript — against one condition, and only a
+that message alone, never the rest of the transcript — against one condition, and only a
 clear "ok: false" blocks: exit 2 with the reason on stderr, which Claude Code
 hands back as the next instruction. Every failure of the judge's own — no
 `claude` on the path, a timeout, unparsable output — allows the stop: a judge
@@ -50,6 +50,37 @@ def ask(condition, message):
     return json.loads(m.group(0)) if m else {}
 
 
+def handback(data):
+    """The builder's hand-back. In auto mode (Claude Code 2.1.271 and later) a subagent delivers its report
+    through the SubagentHandback tool, and last_assistant_message is then only its closing text, so the
+    report is that call's message input, the last one in the agent's own transcript. Otherwise the report
+    is the last message. Either way the judge reads the hand-back alone, never the rest of the transcript."""
+    message = (data.get('last_assistant_message') or '').strip()
+    path = data.get('agent_transcript_path')
+    if not path:
+        return message
+    report = None
+    try:
+        with open(os.path.expanduser(path), encoding='utf-8') as f:
+            for line in f:
+                if 'SubagentHandback' not in line:
+                    continue
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    continue
+                content = (entry.get('message') or {}).get('content')
+                if not isinstance(content, list):
+                    continue
+                for block in content:
+                    if (isinstance(block, dict) and block.get('type') == 'tool_use'
+                            and block.get('name') == 'SubagentHandback'):
+                        report = str((block.get('input') or {}).get('message') or '').strip() or report
+    except OSError:
+        return message
+    return report or message
+
+
 def log(line):
     path = os.environ.get('WG_STOP_JUDGE_LOG')
     if path:
@@ -70,7 +101,7 @@ def main():
     if data.get('stop_hook_active'):
         log('SubagentStop allow: stop_hook_active')
         return 0
-    message = (data.get('last_assistant_message') or '').strip()
+    message = handback(data)
     if not message:
         return 0
     try:
